@@ -12,23 +12,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Resolve the companion repository before doing release work so a
       # missing repository or token cannot leave only half the bundle updated.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: yamz8/pokachy-omarchy
           token: ${{ secrets.OMARCHY_PLUGIN_TOKEN }}
           path: omarchy-plugin-repository
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: npm ci
