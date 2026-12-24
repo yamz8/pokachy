@@ -6,7 +6,7 @@ After `npm ci`, run from the repository root:
 npm run verify
 ```
 
-Requirements: Linux, Node.js 22+, Go 1.24+, and Python 3.10+. The first run may download Go dependencies. The suite needs permission to bind local loopback sockets; it does not need Cloudflare login or production secrets.
+Requirements: Linux, Node.js 22+, Go 1.26+, and Python 3.10+. The first run may download Go dependencies. The suite needs permission to bind local loopback sockets; it does not need Cloudflare login or production secrets.
 
 The command exits nonzero on a failure and writes `artifacts/verification.json`, including each completed check, duration, and exit code. A failed check stops the suite. The report is ignored by Git and contains no account tokens or email codes.
 

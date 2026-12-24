@@ -27,24 +27,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: npm ci
       - run: npm run verify
       - run: npm run deploy:check --workspace server
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: verification-${{ github.sha }}
@@ -58,14 +58,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: npm ci
@@ -83,7 +83,7 @@ jobs:
           npx --no-install wrangler d1 migrations list pokachy --env production --remote > ../artifacts/recovery/migrations-before.txt
           printf '%s\n' "$GITHUB_SHA" > ../artifacts/recovery/target-revision.txt
       - name: Preserve recovery metadata before changing production
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/recovery/
@@ -99,7 +99,7 @@ jobs:
       - name: Verify live revision and public endpoints
         run: npm run verify:live -- --expected-revision "$GITHUB_SHA"
       - name: Save live verification report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: live-verification-${{ github.run_id }}-${{ github.run_attempt }}

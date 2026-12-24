@@ -1,5 +1,7 @@
 module pokachy.com/pokachy/cli
 
-go 1.24.0
+go 1.26
 
-require github.com/coder/websocket v1.8.15 // indirect
+toolchain go1.27.5
+
+require github.com/coder/websocket v1.8.17

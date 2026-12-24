@@ -384,6 +384,38 @@ test("unexpected failures log a short message without email addresses",async()=>
   expect(entry.message).toHaveLength(200);
 });
 
+test("session lookup failures never log the bearer token",async()=>{
+  const a=await user("tokenlog");
+  const prepare=env.DB.prepare.bind(env.DB);
+  const failing=()=>Promise.reject(new Error("D1_ERROR: storage operation exceeded timeout"));
+  const spy=vi.spyOn(env.DB,"prepare").mockImplementation((query:string)=>{
+    if(!query.includes('"session"."token"')) return prepare(query);
+    const statement={bind:()=>statement,all:failing,raw:failing,first:failing,run:failing};
+    return statement as never;
+  });
+  const lines:string[]=[];
+  const capture=(line:unknown,...rest:unknown[])=>{lines.push([line,...rest].map(String).join(" "));};
+  const logs=(["error","warn","log"] as const).map(level=>vi.spyOn(console,level).mockImplementation(capture));
+  try {
+    const response=await request("/api/state",a.token);
+    expect(response.status).toBeGreaterThanOrEqual(400);
+  } finally { spy.mockRestore(); logs.forEach(log=>log.mockRestore()); }
+  expect(lines.length).toBeGreaterThan(0);
+  expect(lines.join("\n")).not.toContain(a.token);
+  expect(lines.join("\n")).toContain("params: [redacted]");
+});
+
+test("plain HTTP page loads redirect to the HTTPS origin; other methods are refused",async()=>{
+  const production={...env,ENVIRONMENT:"production",BASE_URL:"https://pokachy.com",BETTER_AUTH_SECRET:"x".repeat(32),TURNSTILE_SECRET:"t",TURNSTILE_SITE_KEY:"k"};
+  const get=await worker.fetch(new Request("http://pokachy.com/install.sh?x=1"),production,ctx);
+  expect(get.status).toBe(308);
+  expect(get.headers.get("Location")).toBe("https://pokachy.com/install.sh?x=1");
+  const post=await worker.fetch(new Request("http://pokachy.com/api/pokes/a",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}),production,ctx);
+  expect(post.status).toBe(403);
+  const other=await worker.fetch(new Request("http://evil.example/install.sh"),production,ctx);
+  expect(other.status).toBe(403);
+});
+
 test("public config fails closed without production secrets",async()=>{
   const production={...env,ENVIRONMENT:"production",BASE_URL:"https://pokachy.com"};
   const res=await worker.fetch(new Request("https://pokachy.com/api/dev/mail?email=a@example.test"),production,ctx);

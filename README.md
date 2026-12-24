@@ -75,7 +75,7 @@ The command installs the panel, enables an existing disabled installation, or re
 
 ## Develop
 
-Requirements: Node.js 22 or later supported by Wrangler, npm, and Go 1.24 or later.
+Requirements: Node.js 22 or later supported by Wrangler, npm, and Go 1.26 or later.
 
 ```sh
 npm ci
