@@ -5,6 +5,7 @@ import { createAuth } from "./auth";
 import { accountRoutes } from "./account-deletion";
 import { cleanExpiredAuth } from "./retention";
 import { adminIds, isLocal, type AppEnv, type MailJob } from "./env";
+import { errorDetail, redact } from "./log";
 export { UserHub } from "./hub";
 
 type Identity = NonNullable<Awaited<ReturnType<ReturnType<typeof createAuth>["api"]["getSession"]>>>;
@@ -17,8 +18,6 @@ const error = (c: Ctx, message: string, status: 400 | 401 | 403 | 404 | 409 | 42
 const uid = (c: Ctx) => c.get("identity").user.id;
 const pair = (a: string, b: string) => [a, b].sort();
 const sql = (c: Ctx, query: string, ...args: unknown[]) => c.env.DB.prepare(query).bind(...args);
-// Error text is logged for diagnosis; keep it short and drop anything shaped like an address.
-const logSafe = (text: unknown) => String(text ?? "").replace(/[^\s@"'<>]+@[^\s@"'<>]+/g, "[email]").slice(0, 200);
 const hex = (bytes: Uint8Array) => Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
 async function handoffHash(token: string) {
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))));
@@ -86,7 +85,13 @@ async function rate(c: Ctx, key: string, limit: number, windowMs = 60_000) {
 
 app.use("*", async (c, next) => {
   const url = new URL(c.req.url);
-  if (url.origin !== c.env.BASE_URL) return error(c, "Unexpected host", 403);
+  if (url.origin !== c.env.BASE_URL) {
+    // Cloudflare's "Always Use HTTPS" is off for the zone, so send plain-HTTP page loads
+    // to the HTTPS origin. Other methods stay refused rather than following a redirect.
+    const secure = new URL(url); secure.protocol = "https:";
+    if (url.protocol === "http:" && secure.origin === c.env.BASE_URL && (c.req.method === "GET" || c.req.method === "HEAD")) return c.redirect(secure.href, 308);
+    return error(c, "Unexpected host", 403);
+  }
   if (!isLocal(c.env) && (!c.env.BETTER_AUTH_SECRET || !c.env.TURNSTILE_SECRET || !c.env.TURNSTILE_SITE_KEY)) return error(c, "This server is not configured for public use yet", 503);
   if (c.req.method !== "GET" && c.req.method !== "HEAD") {
     const origin = c.req.header("Origin");
@@ -510,7 +515,7 @@ app.get("*",c=>{
 });
 app.onError((err,c)=>{
   if(err instanceof SyntaxError) return error(c,"Invalid JSON");
-  console.error(JSON.stringify({event:"request_failed",path:c.req.path,error:err.name,message:logSafe(err.message)}));
+  console.error(JSON.stringify({event:"request_failed",path:c.req.path,error:err.name,message:redact(err.message),cause:err.cause===undefined?undefined:errorDetail(err.cause)}));
   return c.json({error:"Something went wrong. Please try again."},500);
 });
 export default {

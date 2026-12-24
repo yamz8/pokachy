@@ -4,6 +4,7 @@ import { bearer, deviceAuthorization, emailOTP } from "better-auth/plugins";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
 import { isLocal, type AppEnv, type MailJob } from "./env";
+import { authLog } from "./log";
 
 export function createAuth(env: AppEnv) {
   const local = isLocal(env);
@@ -16,6 +17,8 @@ export function createAuth(env: AppEnv) {
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     account: { encryptOAuthTokens: true, accountLinking: { enabled: true, disableImplicitLinking: true, requireLocalEmailVerified: true, allowDifferentEmails: true, updateUserInfoOnLink: true } },
     onAPIError: { errorURL: "/account" },
+    // The default logger prints database errors with their bound parameters (session tokens).
+    logger: { level: "warn", log: authLog },
     rateLimit: { enabled: true, storage: "database", window: 60, max: 60 },
     advanced: { useSecureCookies: !local, ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     socialProviders: env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? {
